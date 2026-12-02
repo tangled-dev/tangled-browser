@@ -67,7 +67,7 @@ The wallet can update millix-node, tangled-advertisement, tangled-bot, the walle
   1. Once: `nodejs/bin/node tools/update/keygen.js <key.pem>`. Put the printed public key in `update-config.js` and keep the private key out of the repo. The first release with the key must be a full installer.
   2. Bump `NODE_MILLIX_VERSION`, then for each os/arch run `TANGLED_UPDATE_SIGNING_KEY=<key.pem> TANGLED_UPDATE_MIN_BROWSER_VERSION=<v> [TANGLED_UPDATE_NOTES=<file>] sh package_update.sh <os> <arch> <out-dir> [--skip-build]`. `sqlite3` is native, so build on (or for) each target.
   3. `TANGLED_UPDATE_MIN_BROWSER_VERSION` is the oldest installed release that can run the update. Raise it to the new version when anything outside the JS changed, including new `chrome.send` handlers the JS relies on.
-  4. Upload `<out-dir>/<os>-<arch>/<version>/` first, then `manifest.json` and `manifest.json.sig`, to `https://tangled.com/browser/update/<os>-<arch>/`.
+  4. Upload `<out-dir>/<os>-<arch>/<version>/` first, then `manifest.json` and `manifest.json.sig`, to `https://tangled.com/browser/download/update/<os>-<arch>/`.
 - **Testing:** `make_update.js` refuses keys that don't match `update-config.js`. To test against a local server, start the browser with `TANGLED_UPDATE_URL=http://localhost:<port>`; plain http is only accepted for localhost.
 
 ## Working on patches
