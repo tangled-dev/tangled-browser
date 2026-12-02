@@ -1,0 +1,6 @@
+What's new
+
+- Tangled can now update the wallet, the millix node and its background services, and the millix bar from inside the wallet, without a new installer.
+- When an update is available, the wallet shows it. Click "update and restart": Tangled downloads the update in the background, then restarts and reopens your tabs.
+- The "new version" badge in the wallet and the link in the millix bar now open the update window.
+- Updates are signed and checked before they are installed. If an update fails to start three times in a row, Tangled goes back to the version you installed.
