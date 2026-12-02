@@ -1,7 +1,28 @@
 #!/bin/bash
 
 cd millix-wallet-ui
-cp -r ../millix_wallet_ui_resources/* .
+
+# Tangled overlay: new or replacement files are copied over the submodule,
+# then patches/ (diffs mirroring the submodule's tree) are applied to it.
+for entry in ../millix_wallet_ui_resources/*; do
+  if [ "$(basename "$entry")" != "patches" ]; then
+    cp -r "$entry" .
+  fi
+done
+
+# The submodule is not reset between builds, so a patch that already applied
+# (its reverse applies cleanly) is skipped. Any other failure stops the build.
+while IFS= read -r wallet_patch; do
+  echo "applying wallet ui patch $wallet_patch"
+  if git apply --check -R "$wallet_patch" 2>/dev/null; then
+    echo "patch already applied"
+    continue
+  fi
+  if ! git apply -v "$wallet_patch"; then
+    echo "git apply failed: $wallet_patch"
+    exit 1
+  fi
+done < <(LC_ALL=C find ../millix_wallet_ui_resources/patches -type f -name "*.patch" | sort)
 
 NODEJS_DIST=$1
 NODEJS_DIST_UNIX=("darwin" "linux")

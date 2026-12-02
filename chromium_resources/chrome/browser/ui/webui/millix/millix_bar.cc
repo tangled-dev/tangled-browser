@@ -18,6 +18,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/singleton_tabs.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/webui/millix/millix_update_source.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/browser_resources.h"
 #include "chrome/grit/generated_resources.h"
@@ -198,6 +199,8 @@ MillixBarUI::MillixBarUI(content::WebUI* web_ui)
           ui::NativeTheme::PreferredColorScheme::kDark);
   html_source->UseStringsJs();
   html_source->SetDefaultResource(IDR_MILLIX_BAR_HTML);
+  ServeMillixUiFromUpdate(html_source, "millix_bar_ui", "millix_bar.html",
+                          /*spa_fallback=*/false);
 
   html_source->DisableTrustedTypesCSP();
 

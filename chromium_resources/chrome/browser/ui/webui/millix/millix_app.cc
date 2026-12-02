@@ -4,6 +4,7 @@
 #include "base/logging.h"
 #include "base/strings/stringprintf.h"
 #include "base/values.h"
+#include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_finder.h"
@@ -105,6 +106,14 @@ void MillixAppUI::MillixAppMessageHandler::UpdateMillixWallet(
       GURL(chrome::kChromeUIMillixBarURL), "updateMillixWallet", args.Clone());
 }
 
+void MillixAppUI::MillixAppMessageHandler::HandleRestartBrowser(
+    const base::ListValue& args) {
+  // Sent once an in-app update is staged; the update is used from the next
+  // start. AttemptRestart restores the open tabs.
+  LOG(INFO) << "millix app: restarting the browser to apply an update";
+  chrome::AttemptRestart();
+}
+
 void MillixAppUI::MillixAppMessageHandler::RegisterMessages() {
   web_ui()->RegisterMessageCallback(
       "updateMillixWallet",
@@ -114,6 +123,11 @@ void MillixAppUI::MillixAppMessageHandler::RegisterMessages() {
   web_ui()->RegisterMessageCallback(
       "initialize",
       base::BindRepeating(&MillixAppMessageHandler::HandleInitializeMessage,
+                 base::Unretained(this)));
+
+  web_ui()->RegisterMessageCallback(
+      "restartBrowser",
+      base::BindRepeating(&MillixAppMessageHandler::HandleRestartBrowser,
                  base::Unretained(this)));
 }
 

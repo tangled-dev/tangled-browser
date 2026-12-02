@@ -17,7 +17,7 @@ function onLoadNodeApiConfig(apiConfig) {
     }, 'chrome-untrusted://millix/');
 }
 
-window.addEventListener('message', ({ data }) => {
+window.addEventListener('message', ({ data, source }) => {
     console.log("[millix_app]", data);
     switch (data.type) {
         case 'wallet_update_state':
@@ -25,6 +25,12 @@ window.addEventListener('message', ({ data }) => {
             break;
         case 'wallet_notification_volume':
             chrome.send('updateMillixWallet', [data]);
+            break;
+        case 'tangled_restart_browser':
+            // Sent by the wallet's update modal once an in-app update is staged.
+            if (millixFrame && source === millixFrame.contentWindow) {
+                chrome.send('restartBrowser');
+            }
             break;
     }
 });

@@ -1,0 +1,13 @@
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+index 2f57856179bff..15057b34960a8 100644
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -1468,6 +1468,8 @@ source_set("browser") {
+     "metrics/histograms_internals_ui.h",
+     "metrics/histograms_monitor.cc",
+     "metrics/histograms_monitor.h",
++    "millix/millix_bundle.cc",
++    "millix/millix_bundle.h",
+     "mime_registry_impl.cc",
+     "mime_registry_impl.h",
+     "mojo_binder_policy_applier.cc",

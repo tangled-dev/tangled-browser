@@ -1,6 +1,7 @@
 #include "chrome/browser/ui/webui/millix/untrusted_millix_ws.h"
 
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/webui/millix/millix_update_source.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/browser_resources.h"
@@ -21,6 +22,8 @@ UntrustedMillixWSUI::UntrustedMillixWSUI(content::WebUI* web_ui)
   untrusted_source->AddResourcePath("millix_ws.js", IDR_MILLIX_WS_JS);
   untrusted_source->AddResourcePath("config.js", IDR_MILLIX_BAR_CONFIG_JS);
   untrusted_source->SetDefaultResource(IDR_MILLIX_WS_HTML);
+  ServeMillixUiFromUpdate(untrusted_source, "millix_bar_ui", "millix_ws.html",
+                          /*spa_fallback=*/false);
 
   untrusted_source->DisableTrustedTypesCSP();
 

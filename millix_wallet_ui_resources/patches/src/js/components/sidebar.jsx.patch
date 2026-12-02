@@ -1,0 +1,37 @@
+diff --git a/src/js/components/sidebar.jsx b/src/js/components/sidebar.jsx
+index 8d7059c..ad1ac84 100644
+--- a/src/js/components/sidebar.jsx
++++ b/src/js/components/sidebar.jsx
+@@ -9,6 +9,7 @@ import API from '../api';
+ import {Badge} from 'react-bootstrap';
+ import {changeLoaderState} from './loader';
+ import Translation from '../common/translation';
++import {showTangledUpdate} from './tangled/update-modal';
+ 
+ 
+ class Sidebar extends Component {
+@@ -66,17 +67,14 @@ class Sidebar extends Component {
+     getAvailableVersionLink() {
+         let link = null;
+         if (this.state.node_millix_version && this.state.node_millix_version_available > this.state.node_millix_version) {
+-            let download_url = 'https://tangled.com/browser/download.php';
+-            if (this.state.application === 'client') {
+-                download_url = 'https://millix.org/client.html';
+-            }
+-
++            // Tangled: the update modal installs in place or links to the installer.
+             link = (
+-                <React.Fragment>
+-                    <a href={download_url} target={'_blank'} rel="noreferrer">
+-                        <Badge className={'new_version_badge'}>{Translation.getPhrase('e4a6a00d9')}</Badge>
+-                    </a>
+-                </React.Fragment>
++                <Badge className={'new_version_badge'}
++                       role={'button'}
++                       style={{cursor: 'pointer'}}
++                       onClick={() => showTangledUpdate()}>
++                    {Translation.getPhrase('e4a6a00d9')}
++                </Badge>
+             );
+         }
+ 

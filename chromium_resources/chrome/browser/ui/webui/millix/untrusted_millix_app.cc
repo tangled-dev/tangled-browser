@@ -1,6 +1,7 @@
 #include "chrome/browser/ui/webui/millix/untrusted_millix_app.h"
 
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/webui/millix/millix_update_source.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/browser_resources.h"
@@ -50,6 +51,10 @@ UntrustedMillixAppUI::UntrustedMillixAppUI(content::WebUI* web_ui)
   untrusted_source->AddResourcePath("static/media/tangled.png", IDR_MILLIX_APP_TANGLED_PNG);
 
   untrusted_source->SetDefaultResource(IDR_MILLIX_APP_UNTRUSTED_HTML);
+  // An in-app update replaces the wallet build, whose chunk names can differ
+  // from the ones listed above.
+  ServeMillixUiFromUpdate(untrusted_source, "wallet_ui", "index.html",
+                          /*spa_fallback=*/true);
 
   untrusted_source->DisableTrustedTypesCSP();
 

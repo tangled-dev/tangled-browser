@@ -1,4 +1,6 @@
 src
+!/millix_wallet_ui_resources/src
+!/millix_wallet_ui_resources/patches/src
 .cipd
 nodejs
 .gclient*

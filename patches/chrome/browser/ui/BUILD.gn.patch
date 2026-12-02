@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index c82c6fc5847e3..cc9e3332f4fb5 100644
+index c82c6fc5847e3..ae347312387bb 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -3855,6 +3855,20 @@ static_library("ui") {
+@@ -3855,6 +3855,22 @@ static_library("ui") {
        "views/frame/browser_root_view.cc",
        "views/frame/browser_view.cc",
        "views/frame/browser_view.h",
@@ -12,6 +12,8 @@ index c82c6fc5847e3..cc9e3332f4fb5 100644
 +      "webui/millix/millix_app.h",
 +      "webui/millix/millix_bar.cc",
 +      "webui/millix/millix_bar.h",
++      "webui/millix/millix_update_source.cc",
++      "webui/millix/millix_update_source.h",
 +      "webui/millix/untrusted_millix_app.cc",
 +      "webui/millix/untrusted_millix_app.h",
 +      "webui/millix/untrusted_millix_app_config.cc",

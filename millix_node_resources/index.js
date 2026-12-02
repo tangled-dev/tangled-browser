@@ -11,6 +11,8 @@ import logManager from './core/log-manager';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import apiConfig from './core/config/api.json';
+import updater from './tangled/updater';
 const childProcess   = require('child_process');
 let tangledAdvertisementProcess;
 let tangledBotProcess;
@@ -191,6 +193,42 @@ const checkTangledBotProcess = () => {
         setTimeout(() => checkTangledBotProcess(), 60000);
     });
 }
+
+// In-app update endpoints (tangled/updater.js). They live in this overlay, so
+// they are added to millix-node's endpoint list here instead of in api.json.
+const tangledEndpointList = [
+    {
+        id              : 'rc9WM4pwicZEpGcw',
+        name            : 'get_tangled_update',
+        description     : 'returns the tangled in-app update status',
+        method          : 'GET',
+        version_released: '1.26.2',
+        permission      : '{"require_identity": true, "private": true}',
+        enable          : true
+    },
+    {
+        id              : '0Z19sccKFQE7O0f9',
+        name            : 'start_tangled_update',
+        description     : 'starts downloading the available tangled in-app update',
+        method          : 'GET',
+        version_released: '1.26.2',
+        permission      : '{"require_identity": true, "private": true}',
+        enable          : true
+    }
+];
+tangledEndpointList.forEach(endpoint => {
+    if (!apiConfig.endpoint_list.some(e => e.id === endpoint.id)) {
+        apiConfig.endpoint_list.push(endpoint);
+    }
+});
+
+// The browser passes the millix_node folder of the installed bundle, which can
+// differ from the working directory when an in-app update is running.
+updater.initialize({bundleDir: argv.tangledBundleDir});
+// The API server is listening (node.json written): count this start as healthy.
+// services.initialize() only resolves once the wallet is unlocked, so it can't
+// be used here.
+eventBus.once('node_data', () => updater.confirmHealthy());
 
 eventBus.on('wallet_unlock', () => {
     console.log(`[advertisement] wallet unlocked`);

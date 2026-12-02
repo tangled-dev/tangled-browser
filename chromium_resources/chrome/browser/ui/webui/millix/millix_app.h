@@ -45,6 +45,7 @@ class MillixAppUI : public ui::MojoWebUIController {
    private:
     void UpdateMillixWallet(const base::ListValue& args);
     void HandleInitializeMessage(const base::ListValue& args);
+    void HandleRestartBrowser(const base::ListValue& args);
     // Sends the node API config to the page once the millix bar has read it
     // from node.json, retrying until then.
     void SendNodeApiConfigWhenReady();

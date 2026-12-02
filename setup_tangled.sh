@@ -108,11 +108,11 @@ gn gen $BUILD_FOLDER --args="cc_wrapper=\"ccache\" target_cpu = \"$2\" is_debug 
 echo "copy millix node to the tangled browser app"
 rm -rf millix_node
 mkdir -p millix_node
-cp -r ../millix-node/{scripts,package.json} millix_node
-cp -r ../millix-node/dist/* millix_node
-cp -r ../tangled-advertisement/lib/tangled-advertisement.js millix_node
-cp -r ../tangled-bot/lib/tangled-bot.js millix_node
+bash ../copy_millix_node.sh millix_node
 cp -r ../nodejs millix_node
+# The browser compares in-app updates against this version (see
+# content/browser/millix/millix_bundle.cc). Without it, updates are ignored.
+echo "{\"version\": \"$(bash ../tangled_version.sh)\", \"platform\": \"$1-$2\"}" > millix_node/tangled_bundle.json
 
 if [[ "$1" == "darwin" ]]; then
     echo "build tangled for macos"
