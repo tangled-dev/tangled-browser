@@ -6,3 +6,4 @@ nodejs
 .gclient*
 applied_patches.log
 node_modules
+/builds/update
