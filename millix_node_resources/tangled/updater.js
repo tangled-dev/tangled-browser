@@ -51,6 +51,9 @@ function normalizeVersion(version) {
     return VERSION_REGEX.test(version) ? version : null;
 }
 
+// Cloudflare in front of tangled.com answers 403 to requests without a User-Agent.
+const USER_AGENT = `Tangled/${normalizeVersion(config.NODE_MILLIX_VERSION) || 'unknown'} (${process.platform}-${process.arch})`;
+
 // Compares dotted versions numerically; missing parts count as 0.
 function compareVersions(a, b) {
     const partsA = a.split('.').map(Number);
@@ -93,7 +96,10 @@ function get(url, redirects = 0) {
             return reject(new Error(`unsupported update url ${url}`));
         }
 
-        const request = client.get(parsed, {timeout: REQUEST_TIMEOUT}, response => {
+        const request = client.get(parsed, {
+            timeout: REQUEST_TIMEOUT,
+            headers: {'User-Agent': USER_AGENT}
+        }, response => {
             if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
                 response.resume();
                 if (redirects >= MAX_REDIRECTS) {
