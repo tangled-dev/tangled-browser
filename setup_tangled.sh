@@ -1,33 +1,64 @@
 #!/bin/bash
 
+patch_log=../applied_patches.log
+
+log_patch() {
+    grep -Fxq "$1" $patch_log 2>/dev/null || echo "$1" >> $patch_log
+}
+
+# Applies ../patches/<path>.patch to src/. Each patch is checked against src/
+# itself, so an edited patch is picked up on an incremental build: if src/ has
+# an earlier committed version of it, that version is reverted first.
+# applied_patches.log only records that a patch was applied to this tree.
 git_apply() {
-    echo "appling patch $1"
+    echo "applying patch $1"
 
-    patch_file=../applied_patches.log
-
-    if [ -f $patch_file ]; then
-        grep -Fxq "$1" $patch_file
-        if [ $? -eq 0 ]; then
-            echo "patch already applied"
-            return
-        fi
-    fi
-
-    # Applied but not logged (e.g. applied by hand or by an interrupted run):
-    # record it instead of failing on a second apply.
-    if git apply --check -R $1 2>/dev/null; then
-        echo "patch already applied (not logged)"
-        echo "$1" >> ../applied_patches.log
+    # The current version is already in src/.
+    if git apply --check -R "$1" 2>/dev/null; then
+        echo "patch already applied"
+        log_patch "$1"
         return
     fi
 
-    git apply -v $1
-    if [ $? -ne 0 ]; then
+    # An earlier committed version is in src/: take it out. This is done before
+    # applying, so lines the patch no longer adds are not left behind.
+    repo_path=${1#../}
+    old_patch=$(mktemp)
+    reverted=false
+    for rev in $(git -C .. log --format=%H -- "$repo_path"); do
+        git -C .. show "$rev:$repo_path" > "$old_patch" 2>/dev/null || continue
+        if git apply --check -R "$old_patch" 2>/dev/null; then
+            echo "reverting the version from $(git -C .. log -1 --format='%h %s' "$rev")"
+            if ! git apply -R "$old_patch"; then
+                rm -f "$old_patch"
+                echo "git apply -R failed"
+                exit 1
+            fi
+            reverted=true
+            break
+        fi
+    done
+
+    if [ $reverted = false ] && ! git apply --check "$1" 2>/dev/null && grep -Fxq "$1" $patch_log 2>/dev/null; then
+        # Applied before, but src/ matches neither this patch nor an earlier
+        # version of it, so the file was edited by hand: leave it as it is.
+        rm -f "$old_patch"
+        echo "WARNING: $1 was applied before, but src/ has changed it since; leaving it as it is"
+        return
+    fi
+
+    if ! git apply -v "$1"; then
+        if [ $reverted = true ]; then
+            echo "putting the earlier version back"
+            git apply "$old_patch"
+        fi
+        rm -f "$old_patch"
         echo "git apply failed"
         exit 1
     fi
 
-    echo "$1" >> ../applied_patches.log 
+    rm -f "$old_patch"
+    log_patch "$1"
 }
 
 replace_in_file() {
@@ -103,7 +134,7 @@ NINJA_JOBS=()
 if [[ -n "$TANGLED_BUILD_JOBS" ]]; then
     NINJA_JOBS=(-j "$TANGLED_BUILD_JOBS")
 fi
-gn gen $BUILD_FOLDER --args="cc_wrapper=\"ccache\" target_cpu = \"$2\" is_debug = false dcheck_always_on = false is_component_build = false ffmpeg_branding = \"Chrome\" proprietary_codecs = true enable_widevine = true"
+gn gen $BUILD_FOLDER --args="cc_wrapper=\"ccache\" target_cpu = \"$2\" is_debug = false dcheck_always_on = false is_component_build = false ffmpeg_branding = \"Chrome\" proprietary_codecs = true enable_widevine = true" || exit 1
 
 echo "copy millix node to the tangled browser app"
 rm -rf millix_node
