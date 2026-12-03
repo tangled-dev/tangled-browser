@@ -74,6 +74,78 @@ function listFiles(base, dir) {
     return files;
 }
 
+const MACHO_CPU_TYPES = {
+    0x01000007: 'x64',
+    0x0100000C: 'arm64'
+};
+const ELF_MACHINES    = {
+    62 : 'x64',
+    183: 'arm64'
+};
+const PE_MACHINES     = {
+    0x8664: 'x64',
+    0xAA64: 'arm64'
+};
+
+// The os and archs a native binary was built for, from its header, or null if
+// it is not a 64-bit Mach-O, universal Mach-O, ELF or PE file.
+function nativeBinaryPlatform(data) {
+    if (data.length >= 8 && data.readUInt32LE(0) === 0xFEEDFACF) {
+        return {
+            os   : 'darwin',
+            archs: [MACHO_CPU_TYPES[data.readUInt32LE(4)]]
+        };
+    }
+    if (data.length >= 8 && (data.readUInt32BE(0) === 0xCAFEBABE || data.readUInt32BE(0) === 0xCAFEBABF)) {
+        const entrySize = data.readUInt32BE(0) === 0xCAFEBABE ? 20 : 32;
+        const count     = data.readUInt32BE(4);
+        const archs     = [];
+        for (let i = 0; i < count && 8 + (i + 1) * entrySize <= data.length; i++) {
+            archs.push(MACHO_CPU_TYPES[data.readUInt32BE(8 + i * entrySize)]);
+        }
+        return {
+            os: 'darwin',
+            archs
+        };
+    }
+    if (data.length >= 20 && data.readUInt32BE(0) === 0x7F454C46) {
+        const machine = data[5] === 2 ? data.readUInt16BE(18) : data.readUInt16LE(18);
+        return {
+            os   : 'linux',
+            archs: [ELF_MACHINES[machine]]
+        };
+    }
+    if (data.length >= 0x40 && data.readUInt16LE(0) === 0x5A4D) {
+        const peOffset = data.readUInt32LE(0x3C);
+        if (peOffset + 6 <= data.length && data.readUInt32BE(peOffset) === 0x50450000) {
+            return {
+                os   : 'win',
+                archs: [PE_MACHINES[data.readUInt16LE(peOffset + 4)]]
+            };
+        }
+    }
+    return null;
+}
+
+// Native Node modules (sqlite3) must be built for the update's platform: the
+// installed Node binary can't load one built for another arch.
+function checkNativeModules(stageDir, platform) {
+    const [os, arch] = platform.split('-');
+    for (const relativePath of listFiles(stageDir, path.join(stageDir, 'millix_node'))) {
+        if (!relativePath.endsWith('.node')) {
+            continue;
+        }
+        const built = nativeBinaryPlatform(fs.readFileSync(path.join(stageDir, relativePath)));
+        if (!built) {
+            fail(`${relativePath} is not a native module for ${platform}`);
+        }
+        if (built.os !== os || !built.archs.includes(arch)) {
+            const archs = built.archs.map(a => a || 'unknown').join('+');
+            fail(`${relativePath} is built for ${built.os}-${archs}, not ${platform}; rebuild millix-node for ${platform} (package_update.sh without --skip-build)`);
+        }
+    }
+}
+
 // The key the clients trust, read from the millix-node overlay.
 function readConfiguredPublicKey() {
     const text  = fs.readFileSync(CONFIG_FILE, 'utf8');
@@ -115,6 +187,11 @@ if (!derivedPublicKey.equals(configuredPublicKey)) {
 }
 
 const releaseNotes = options.notes ? fs.readFileSync(options.notes, 'utf8').trim() : '';
+
+if (!fs.existsSync(path.join(stageDir, 'millix_node'))) {
+    fail(`missing ${path.join(stageDir, 'millix_node')}`);
+}
+checkNativeModules(stageDir, platform);
 
 const platformDir = path.join(outDir, platform);
 const versionDir  = path.join(platformDir, version);

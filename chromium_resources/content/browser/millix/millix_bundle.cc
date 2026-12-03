@@ -200,7 +200,8 @@ base::FilePath GetBundledMillixNodeDir() {
   base::FilePath dir_exe;
   base::PathService::Get(base::DIR_EXE, &dir_exe);
 #if BUILDFLAG(IS_MAC)
-  return dir_exe.AppendASCII("../Resources/millix_node");
+  // No "..": base::ReadFileToString* refuses paths that reference a parent.
+  return dir_exe.DirName().AppendASCII("Resources").AppendASCII("millix_node");
 #else
   return dir_exe.AppendASCII("millix_node");
 #endif
