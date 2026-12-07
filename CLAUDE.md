@@ -18,7 +18,7 @@ Tangled is a rebranded Chromium fork that bundles a [millix](https://github.com/
 ```sh
 git submodule init && git submodule update
 fetch --nohooks --no-history chromium     # once; creates src/ (needs depot_tools)
-sh upgrade_tangled.sh <chromium-tag> <win|linux|darwin> <x64|arm64> <build-dir> <full-upgrade:true|false>
+sh upgrade_tangled.sh <chromium-tag> <win|linux|darwin> <x64|arm64> <build-dir> <full-upgrade:true|false> [skip-browser-build:true|false]
 # e.g. sh upgrade_tangled.sh 110.0.5481.38 linux x64 out/Default true
 ```
 
@@ -29,7 +29,7 @@ sh upgrade_tangled.sh <chromium-tag> <win|linux|darwin> <x64|arm64> <build-dir> 
 3. `setup_millix_node.sh` copies the overlay, runs `npm install` and a webpack prod build into `dist/`.
 4. `setup_millix_wallet_ui.sh` copies the overlay (everything but `patches/`), applies `millix_wallet_ui_resources/patches/**/*.patch` and runs `react-app-rewired build` into `build/`. The submodule isn't reset, so a patch that is already applied is skipped; any other patch failure stops the script.
 5. `setup_tangled_update.sh <os> <arch>` signs the in-app update package from those JS builds into `builds/update/<os>-<arch>/` (see "In-app updates"). It needs the signing key and the release's `builds/minimum_version/<v>.txt` and `builds/release_notes/<v>.txt`. If any of them is missing, `upgrade_tangled.sh` stops here, before the Chromium build. Set `TANGLED_SKIP_UPDATE_PACKAGE=true` to skip this step, for example on a machine without the key.
-6. `setup_tangled.sh <os> <arch> <build-dir> <full>` does the following inside `src/`:
+6. `setup_tangled.sh <os> <arch> <build-dir> <full>` builds the browser. Pass `true` as `upgrade_tangled.sh`'s optional 6th argument (`skip-browser-build`, default `false`) to skip this step, for example to build only the JS and the in-app update package. `<build-dir>` is still required then, and `full-upgrade=true` still runs step 1. The step does the following inside `src/`:
    - Only when `full=true`: a global regex rebrand using the `replace-in-file` npm package and `replace_in_file.template`. It changes `chrome://` to `tangled://`, the `"chrome"` URL scheme to `"tangled"`, and "Chromium" to "Tangled" in `.grd`/`.grdp`/`.xtb` strings, plus a few `sed` edits.
    - Applies every `patches/**/*.patch`, checking each one against `src/` itself:
      - If the current version is already in `src/` (`git apply --check -R` succeeds), it is skipped.
