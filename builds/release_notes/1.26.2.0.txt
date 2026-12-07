@@ -1,0 +1,7 @@
+What's new
+
+- Wallet: the transactions and unspent outputs pages now load page by page, and their sorting and counts cover all your shards.
+- Wallet: a payment now spends as few outputs as possible and leaves the least change. A leftover too small to keep goes to the fee.
+- The wallet summary loads faster: it no longer waits for counts over the whole ledger.
+- More reliable network connections: peer handshakes and the node list no longer hang.
+- Error messages now say what failed and why.
