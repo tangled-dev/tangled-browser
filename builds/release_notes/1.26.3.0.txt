@@ -1,0 +1,3 @@
+What's new
+
+- Your own pending payments are now validated before transactions from other wallets, so they confirm sooner.
