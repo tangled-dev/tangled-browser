@@ -1,0 +1,3 @@
+What's new
+
+- Fixed: when a payment is rejected as a double spend, the funds it used become spendable again.
