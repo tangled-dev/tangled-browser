@@ -134,7 +134,7 @@ NINJA_JOBS=()
 if [[ -n "$TANGLED_BUILD_JOBS" ]]; then
     NINJA_JOBS=(-j "$TANGLED_BUILD_JOBS")
 fi
-gn gen $BUILD_FOLDER --args="cc_wrapper=\"ccache\" target_cpu = \"$2\" is_debug = false dcheck_always_on = false is_component_build = false ffmpeg_branding = \"Chrome\" proprietary_codecs = true enable_widevine = true" || exit 1
+gn gen $BUILD_FOLDER --args="cc_wrapper=\"ccache\" target_cpu = \"$2\" is_debug = false dcheck_always_on = false is_component_build = false ffmpeg_branding = \"Chrome\" proprietary_codecs = true enable_widevine = true disable_fieldtrial_testing_config = true" || exit 1
 
 echo "copy millix node to the tangled browser app"
 rm -rf millix_node

@@ -37,7 +37,7 @@ sh upgrade_tangled.sh <chromium-tag> <win|linux|darwin> <x64|arm64> <build-dir> 
      - If a patch matches neither but is listed in `applied_patches.log` (the file was edited by hand after patching), the script prints a `WARNING:` and leaves the file alone. The log only records which patches were applied to this tree.
      - Any other patch that fails stops the script.
    - Copies `chromium_resources/*`, the millix bar UI and the wallet UI build into `src/`.
-   - Runs `gn gen` (release, ccache, proprietary codecs, widevine) and stops if it fails. Then it copies the millix node bundle, the bot and advertisement bundles (`copy_millix_node.sh`), and the Node runtime into `src/millix_node/`. It also writes `src/millix_node/tangled_bundle.json` with the installed version (`tangled_version.sh`), which in-app updates are compared against.
+   - Runs `gn gen` (release, ccache, proprietary codecs, widevine, no field trial testing config) and stops if it fails. Then it copies the millix node bundle, the bot and advertisement bundles (`copy_millix_node.sh`), and the Node runtime into `src/millix_node/`. It also writes `src/millix_node/tangled_bundle.json` with the installed version (`tangled_version.sh`), which in-app updates are compared against.
    - Runs `autoninja -C <build-dir> chrome`, plus `installer` (linux) or `mini_installer` (win). On macOS it copies `millix_node` into `Tangled.app/Contents/Resources/`.
 
 To limit the number of parallel compile jobs, set `TANGLED_BUILD_JOBS`, for example `TANGLED_BUILD_JOBS=4 sh upgrade_tangled.sh …`. It is passed to `autoninja` as `-j`. On an 8 GB machine, autoninja's default of 8 jobs fills swap and stalls the build.
