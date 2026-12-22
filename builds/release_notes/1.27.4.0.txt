@@ -1,0 +1,8 @@
+What's new
+
+- Payments: when the same funds are spent twice, the network now decides which payment to keep with shared spend rules and a peer vote.
+- Funds held by a disputed payment are left out of your balance and new payments until the dispute is settled.
+- Wallet: a wallet made of many small outputs can now pay in a single transaction.
+- Faster, more reliable confirmations: the node reuses checks it has already done, also after a restart, and no longer stalls on payments other nodes cannot validate.
+- The wallet summary stays responsive while the node is busy.
+- Advertisements: a new list of advertisement categories.
