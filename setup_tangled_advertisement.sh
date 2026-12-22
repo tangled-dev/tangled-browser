@@ -6,6 +6,16 @@ cd tangled-advertisement
 # start as `node` (node-gyp, webpack, react-app-rewired) would run the system Node.
 NODEJS_DIR=$(cd ../nodejs && pwd)
 export PATH="$NODEJS_DIR/bin:$NODEJS_DIR:$PATH"
+# Build native addons against the headers in the bundled Node (linux, macOS).
+# Otherwise each node-gyp downloads them into a shared cache, and npm runs the
+# addons' install scripts in parallel: one can read a header another is still
+# extracting ("common.gypi ... unexpected EOF"). The Windows zip has no
+# headers, so there the install scripts run one at a time instead.
+if [ -f "$NODEJS_DIR/include/node/common.gypi" ]; then
+    export npm_config_nodedir="$NODEJS_DIR"
+else
+    export npm_config_foreground_scripts=true
+fi
 
 NODEJS_DIST=$1
 NODEJS_DIST_UNIX=("darwin" "linux")
