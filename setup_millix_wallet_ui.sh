@@ -2,6 +2,11 @@
 
 cd millix-wallet-ui
 
+# Put the bundled Node first on PATH. npm and npx don't add it, so whatever they
+# start as `node` (node-gyp, webpack, react-app-rewired) would run the system Node.
+NODEJS_DIR=$(cd ../nodejs && pwd)
+export PATH="$NODEJS_DIR/bin:$NODEJS_DIR:$PATH"
+
 # Tangled overlay: new or replacement files are copied over the submodule,
 # then patches/ (diffs mirroring the submodule's tree) are applied to it.
 for entry in ../millix_wallet_ui_resources/*; do
@@ -29,8 +34,8 @@ NODEJS_DIST_UNIX=("darwin" "linux")
 
 if [[ " ${NODEJS_DIST_UNIX[@]} " =~ " ${NODEJS_DIST} " ]]; then
   ../nodejs/bin/node ../nodejs/bin/npm install --scripts-prepend-node-path
-  CI=false ../nodejs/bin/npx react-app-rewired build
+  CI=false NODE_OPTIONS=--openssl-legacy-provider ../nodejs/bin/npx react-app-rewired build
 else
   ../nodejs/node ../nodejs/node_modules/npm/bin/npm-cli.js install --scripts-prepend-node-path
-  export CI=false && ../nodejs/npx react-app-rewired build
+  export CI=false NODE_OPTIONS=--openssl-legacy-provider && ../nodejs/npx react-app-rewired build
 fi

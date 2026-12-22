@@ -2,6 +2,11 @@
 
 cd tangled-advertisement
 
+# Put the bundled Node first on PATH. npm and npx don't add it, so whatever they
+# start as `node` (node-gyp, webpack, react-app-rewired) would run the system Node.
+NODEJS_DIR=$(cd ../nodejs && pwd)
+export PATH="$NODEJS_DIR/bin:$NODEJS_DIR:$PATH"
+
 NODEJS_DIST=$1
 NODEJS_DIST_UNIX=("darwin" "linux")
 

@@ -58,10 +58,10 @@ if [ "$FULL_UPGRADE" = "true" ]; then
 
     echo "working on chromium"
     bash setup_chromium.sh "$CHROMIUM_TAG"
-
-    echo "working on millix"
-    bash setup_nodejs.sh "$OS-$ARCH"
 fi
+
+echo "working on nodejs"
+bash setup_nodejs.sh "$OS-$ARCH" || exit 1
 
 echo "working on tangled advertisement"
 bash setup_tangled_advertisement.sh "$OS" "$ARCH"

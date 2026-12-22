@@ -24,12 +24,13 @@ sh upgrade_tangled.sh <chromium-tag> <win|linux|darwin> <x64|arm64> <build-dir> 
 
 `upgrade_tangled.sh` runs these steps in order. Each `setup_*.sh` can also be run alone from the repo root:
 
-1. Only when `full-upgrade=true`: delete `applied_patches.log`, then run `setup_chromium.sh <tag>`. **This runs `git reset --hard` and `git clean -fd` in `src/`**, checks out the tag and runs `gclient sync -D -f`. After that, `setup_nodejs.sh <os>-<arch>` downloads Node v16.18.0 into `nodejs/`, unless it is already there.
-2. `setup_tangled_advertisement.sh` and `setup_tangled_bot.sh` run `npm install` and `npm run build`. The output is `lib/*.js`.
-3. `setup_millix_node.sh` copies the overlay, runs `npm install` and a webpack prod build into `dist/`.
-4. `setup_millix_wallet_ui.sh` copies the overlay (everything but `patches/`), applies `millix_wallet_ui_resources/patches/**/*.patch` and runs `react-app-rewired build` into `build/`. The submodule isn't reset, so a patch that is already applied is skipped; any other patch failure stops the script.
-5. `setup_tangled_update.sh <os> <arch>` signs the in-app update package from those JS builds into `builds/update/<os>-<arch>/` (see "In-app updates"). It needs the signing key and the release's `builds/minimum_version/<v>.txt` and `builds/release_notes/<v>.txt`. If any of them is missing, `upgrade_tangled.sh` stops here, before the Chromium build. Set `TANGLED_SKIP_UPDATE_PACKAGE=true` to skip this step, for example on a machine without the key.
-6. `setup_tangled.sh <os> <arch> <build-dir> <full>` builds the browser. Pass `true` as `upgrade_tangled.sh`'s optional 6th argument (`skip-browser-build`, default `false`) to skip this step, for example to build only the JS and the in-app update package. `<build-dir>` is still required then, and `full-upgrade=true` still runs step 1. The step does the following inside `src/`:
+1. Only when `full-upgrade=true`: delete `applied_patches.log`, then run `setup_chromium.sh <tag>`. **This runs `git reset --hard` and `git clean -fd` in `src/`**, checks out the tag and runs `gclient sync -D -f`.
+2. `setup_nodejs.sh <os>-<arch>` downloads Node v20.19.5 into `nodejs/` and checks it against nodejs.org's `SHASUMS256.txt`. A cached `nodejs/` is kept only if it is that version and built for `<os>-<arch>`. Otherwise it is replaced, so building another arch in the same checkout swaps it.
+3. `setup_tangled_advertisement.sh` and `setup_tangled_bot.sh` run `npm install` and `npm run build`. The output is `lib/*.js`.
+4. `setup_millix_node.sh` copies the overlay, runs `npm install` and a webpack prod build into `dist/`.
+5. `setup_millix_wallet_ui.sh` copies the overlay (everything but `patches/`), applies `millix_wallet_ui_resources/patches/**/*.patch` and runs `react-app-rewired build` into `build/`. The submodule isn't reset, so a patch that is already applied is skipped; any other patch failure stops the script.
+6. `setup_tangled_update.sh <os> <arch>` signs the in-app update package from those JS builds into `builds/update/<os>-<arch>/` (see "In-app updates"). It needs the signing key and the release's `builds/minimum_version/<v>.txt` and `builds/release_notes/<v>.txt`. If any of them is missing, `upgrade_tangled.sh` stops here, before the Chromium build. Set `TANGLED_SKIP_UPDATE_PACKAGE=true` to skip this step, for example on a machine without the key.
+7. `setup_tangled.sh <os> <arch> <build-dir> <full>` builds the browser. Pass `true` as `upgrade_tangled.sh`'s optional 6th argument (`skip-browser-build`, default `false`) to skip this step, for example to build only the JS and the in-app update package. `<build-dir>` is still required then, and `full-upgrade=true` still runs step 1. The step does the following inside `src/`:
    - Only when `full=true`: a global regex rebrand using the `replace-in-file` npm package and `replace_in_file.template`. It changes `chrome://` to `tangled://`, the `"chrome"` URL scheme to `"tangled"`, and "Chromium" to "Tangled" in `.grd`/`.grdp`/`.xtb` strings, plus a few `sed` edits.
    - Applies every `patches/**/*.patch`, checking each one against `src/` itself:
      - If the current version is already in `src/` (`git apply --check -R` succeeds), it is skipped.
@@ -42,7 +43,7 @@ sh upgrade_tangled.sh <chromium-tag> <win|linux|darwin> <x64|arm64> <build-dir> 
 
 To limit the number of parallel compile jobs, set `TANGLED_BUILD_JOBS`, for example `TANGLED_BUILD_JOBS=4 sh upgrade_tangled.sh …`. It is passed to `autoninja` as `-j`. On an 8 GB machine, autoninja's default of 8 jobs fills swap and stalls the build.
 
-All JS builds use the bundled `nodejs/` binary, not the system Node. There are no tests or linters in this repo (`npm test` is a stub). `tangled.iss` is an Inno Setup script for an alternative Windows installer.
+All JS builds use the bundled `nodejs/` binary, not the system Node. npm and npx start `node` from `PATH` (node-gyp, webpack, every `#!/usr/bin/env node` script), so the four JS `setup_*.sh` scripts put `nodejs/` first on `PATH`. The wallet UI (react-scripts 4, webpack 4) needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 17+, which `setup_millix_wallet_ui.sh` sets. There are no tests or linters in this repo (`npm test` is a stub). `tangled.iss` is an Inno Setup script for an alternative Windows installer.
 
 ## Runtime architecture
 
@@ -74,6 +75,7 @@ The wallet can update millix-node, tangled-advertisement, tangled-bot, the walle
      - To package by hand: `TANGLED_UPDATE_SIGNING_KEY=<key.pem> TANGLED_UPDATE_MIN_BROWSER_VERSION=<v> TANGLED_UPDATE_NOTES=builds/release_notes/<v>.txt sh package_update.sh <os> <arch> <out-dir> [--skip-build]`. Note that `TANGLED_UPDATE_MIN_BROWSER_VERSION` takes the version itself, not the file.
      - The notes file is plain text, shown as-is in the update modal. Put each item on one line, without hard wrapping. A relative path is resolved from the repo root, since `package_update.sh` changes to it.
   3. The minimum browser version (`builds/minimum_version/<v>.txt`) is the oldest installed release that can run the update. Raise it to the new version when anything outside the JS changed, including new `chrome.send` handlers the JS relies on.
+     - Updates run on the installed Node. Releases up to 1.26.4.0 ship Node 16.18.0, and releases from 1.27.4.0 ship 20.19.5. So while the minimum browser version is below 1.27.4.0, an update must still run on Node 16: no Node 17+ APIs (`fetch`, `structuredClone`, `findLast`, ...). Native modules built with Node 20 load on Node 16 as long as they use N-API, as sqlite3 and the secp256k1 verifier do.
   4. Upload `builds/update/<os>-<arch>/<version>/` first, then `manifest.json` and `manifest.json.sig`, to `https://tangled.com/browser/download/update/<os>-<arch>/`.
 - **Testing:** `make_update.js` refuses keys that don't match `update-config.js`. To test against a local server, start the browser with `TANGLED_UPDATE_URL=http://localhost:<port>`; plain http is only accepted for localhost.
 
